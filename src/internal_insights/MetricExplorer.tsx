@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 
 import { ErrorBanner } from "../components/common/ErrorBanner";
 import { LoadingSpinner } from "../components/common/LoadingSpinner";
@@ -13,9 +13,15 @@ const quickRange = (days: number) => {
   return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
 };
 
+const ytdRange = () => {
+  const end = new Date();
+  const start = new Date(end.getFullYear(), 0, 1);
+  return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
+};
+
 export const MetricExplorer: React.FC = () => {
   const [metricName, setMetricName] = useState(metricOptions[0]);
-  const [rangeKey, setRangeKey] = useState<"7" | "30" | "180">("30");
+  const [rangeKey, setRangeKey] = useState<"30" | "180" | "ytd">("30");
   const [segmentType, setSegmentType] = useState<"" | "region" | "product" | "channel">("");
   const [segmentValue, setSegmentValue] = useState<string>("");
   const [chartKind, setChartKind] = useState<"line" | "bar">("line");
@@ -25,10 +31,14 @@ export const MetricExplorer: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const timeRange = useMemo(() => {
-    if (rangeKey === "7") return quickRange(7);
     if (rangeKey === "180") return quickRange(180);
+    if (rangeKey === "ytd") return ytdRange();
     return quickRange(30);
   }, [rangeKey]);
+
+  useEffect(() => {
+    setChartKind(segmentType ? "bar" : "line");
+  }, [segmentType]);
 
   const run = async () => {
     setIsLoading(true);
@@ -79,11 +89,11 @@ export const MetricExplorer: React.FC = () => {
           <select
             className="mt-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
             value={rangeKey}
-            onChange={(e) => setRangeKey(e.target.value as "7" | "30" | "180")}
+            onChange={(e) => setRangeKey(e.target.value as "30" | "180" | "ytd")}
           >
-            <option value="7">Last 7 days</option>
             <option value="30">Last 30 days</option>
             <option value="180">Last 6 months</option>
+            <option value="ytd">YTD</option>
           </select>
         </div>
 

@@ -14,48 +14,48 @@ export const MyMoneyInsightsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    const run = async () => {
-      setIsLoading(true);
-      setError(null);
+  const load = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await getSummary();
+      setSummary(res);
+
       try {
-        const res = await getSummary();
-        setSummary(res);
-
-        try {
-          const end = new Date();
-          const start = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-          const tr = { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
-          const trendRes = await queryInsights({ intent: "SPENDING_TREND", timeRange: tr });
-          setTrend(trendRes);
-        } catch (e) {
-          console.warn("Unable to load trend chart; falling back to derived trend", e);
-          setTrend(null);
-        }
+        const end = new Date();
+        const start = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+        const tr = { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
+        const trendRes = await queryInsights({ intent: "SPENDING_TREND", timeRange: tr });
+        setTrend(trendRes);
       } catch (e) {
-        console.error(e);
-        setError("Unable to load your insights right now. Showing demo values.");
-        setSummary({
-          monthSpend: 1350,
-          monthIncome: 2200,
-          netSavings: 850,
-          topCategories: [
-            { category: "groceries", amount: 450 },
-            { category: "transport", amount: 260 },
-            { category: "utilities", amount: 200 },
-          ],
-          billsThisMonth: { water: 120, electricity: 280, telecom: 150 },
-        });
+        console.warn("Unable to load trend chart; falling back to derived trend", e);
         setTrend(null);
-      } finally {
-        setIsLoading(false);
       }
-    };
+    } catch (e) {
+      console.error(e);
+      setError("Unable to load your insights right now. Showing demo values.");
+      setSummary({
+        monthSpend: 1350,
+        monthIncome: 2200,
+        netSavings: 850,
+        topCategories: [
+          { category: "groceries", amount: 450 },
+          { category: "transport", amount: 260 },
+          { category: "utilities", amount: 200 },
+        ],
+        billsThisMonth: { water: 120, electricity: 280, telecom: 150 },
+      });
+      setTrend(null);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    run();
+  useEffect(() => {
+    load();
 
     const handler = () => {
-      run();
+      load();
     };
     window.addEventListener("dashen_language_changed", handler);
     return () => window.removeEventListener("dashen_language_changed", handler);
@@ -68,6 +68,15 @@ export const MyMoneyInsightsPage: React.FC = () => {
           <h1 className="text-2xl font-semibold text-slate-900">My Money Insights</h1>
           <p className="text-sm text-slate-600">Your personal spending and bills insights (demo).</p>
         </div>
+
+        <button
+          type="button"
+          onClick={load}
+          disabled={isLoading}
+          className="rounded-md bg-white px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
+        >
+          Refresh
+        </button>
       </div>
 
       <ErrorBanner message={error} onClose={() => setError(null)} />
